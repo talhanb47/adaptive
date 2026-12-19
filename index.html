@@ -17,9 +17,18 @@ header{display:flex;align-items:center;justify-content:space-between;border-bott
 .eyebrow{font-size:12px;font-weight:bold;letter-spacing:1.3px;color:#a22942;margin:0 0 5px;text-transform:uppercase}
 h1{font-size:31px;line-height:1;margin:0;font-weight:700}
 #fullscreen{font-size:16px;padding:9px 13px;background:white;color:var(--navy);border:1px solid var(--line);border-radius:5px}
-.tabs{display:flex;gap:10px;height:42px;flex-shrink:0;align-items:stretch}
-.tab{border:none;border-radius:5px;background:#eaf1f5;color:var(--navy);padding:8px 21px;font-size:19px;font-weight:700}
-.tab[aria-selected=true]{background:var(--navy);color:white}
+[hidden]{display:none!important}
+.header-actions{display:flex;align-items:center;gap:12px}
+#backMenu{background:var(--navy);color:white;border:1px solid var(--navy);border-radius:5px;padding:9px 15px;font-size:16px;font-weight:bold}
+.tabs{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:38px;min-height:0;padding-bottom:44px}
+.menu-title{font-size:34px;font-weight:700;text-align:center;margin:0;color:var(--navy)}
+.menu-buttons{display:flex;justify-content:center;align-items:stretch;gap:28px;width:100%}
+.tab{display:flex;align-items:center;justify-content:center;flex:0 0 445px;height:170px;border:2px solid #164764;border-radius:9px;background:#123854;color:white;padding:24px 30px;font-size:33px;line-height:1.22;font-weight:700;text-align:center;box-shadow:0 6px 18px #12385424;transition:background .12s,transform .12s}
+.tab:nth-child(2){background:#207f79;border-color:#207f79}
+.tab:hover{background:#1d5275;transform:translateY(-3px)}
+.tab:nth-child(2):hover{background:#176b66}
+.tab:active{transform:translateY(0)}
+
 .demo{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
 .demo[hidden]{display:none}
 .title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -84,13 +93,16 @@ input[type=range]{width:100%;height:28px;accent-color:var(--navy);cursor:pointer
 <main id="stage" aria-label="Interactive thesis defence demonstrations">
 <header>
 <div><p class="eyebrow">Proposed methodology</p><h1>Interactive Architecture Demonstrations</h1></div>
-<button id="fullscreen" type="button" aria-label="Enter or exit fullscreen">Full screen</button>
+<div class="header-actions"><button id="backMenu" type="button" hidden>← Back to menu</button><button id="fullscreen" type="button" aria-label="Enter or exit fullscreen">Full screen</button></div>
 </header>
-<nav class="tabs" role="tablist" aria-label="Select demonstration">
-<button class="tab" id="tab-lag" role="tab" aria-selected="true" aria-controls="lagPanel" tabindex="0">Multi-Lag Correspondence</button>
-<button class="tab" id="tab-gate" role="tab" aria-selected="false" aria-controls="gatePanel" tabindex="-1">Adaptive Gating</button>
+<nav class="tabs" id="menu" aria-label="Select demonstration">
+<h2 class="menu-title">Select a demonstration</h2>
+<div class="menu-buttons">
+<button class="tab" type="button" id="tab-lag" aria-controls="lagPanel">Multi-Lag<br>Correspondence</button>
+<button class="tab" type="button" id="tab-gate" aria-controls="gatePanel">Adaptive<br>Gating</button>
+</div>
 </nav>
-<section id="lagPanel" class="demo" role="tabpanel" aria-labelledby="tab-lag">
+<section id="lagPanel" class="demo" aria-label="Multi-Lag Correspondence" hidden>
 <div class="title-row"><div><h2>Multi-Lag Audio–Visual Correspondence</h2><p class="subtitle">Compare local mouth and acoustic embeddings at nine relative temporal offsets.</p></div><span class="pill">25 anchors per second · 40 ms per anchor</span></div>
 <div class="lag-grid">
 <div class="panel">
@@ -119,7 +131,7 @@ input[type=range]{width:100%;height:28px;accent-color:var(--navy);cursor:pointer
 <div class="demo-footer"><span>Quality-weighted cosine similarity across valid overlapping anchor pairs. Local correspondence is complementary evidence, not a standalone authenticity test.</span><button class="reset" id="resetLag" type="button">Reset demo</button></div>
 </section>
 
-<section id="gatePanel" class="demo" role="tabpanel" aria-labelledby="tab-gate" hidden>
+<section id="gatePanel" class="demo" aria-label="Adaptive Gating" hidden>
 <div class="title-row"><div><h2>Adaptive Gating: Spatial–Spectral Integration</h2><p class="subtitle">Interactive illustration for one corresponding RGB–FFT feature pair.</p></div><span class="pill">128 gate values per frame</span></div>
 <div class="gate-grid">
 <div class="panel gate-control">
@@ -150,8 +162,23 @@ function fit(){stage.style.transform="translate(-50%,-50%) scale("+Math.min(inne
 addEventListener("resize",fit);document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"Exit full screen":"Full screen";fit()});fit();
 $("fullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){$("fullscreen").textContent="Use browser full screen";}});
 const tabs=[...document.querySelectorAll(".tab")];
-function switchTab(i,focus=false){tabs.forEach((t,j)=>{const active=j===i;t.setAttribute("aria-selected",String(active));t.tabIndex=active?0:-1;$(t.getAttribute("aria-controls")).hidden=!active;});if(focus)tabs[i].focus();}
-tabs.forEach((t,i)=>{t.addEventListener("click",()=>switchTab(i));t.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();switchTab(e.key==="Home"?0:e.key==="End"?1:1-i,true);}});});
+let lastTab=0;
+function showDemo(i){
+  lastTab=i;
+  $("menu").hidden=true;
+  $("backMenu").hidden=false;
+  tabs.forEach((t,j)=>{$(t.getAttribute("aria-controls")).hidden=j!==i;});
+  $(i===0?"lag":"g").focus();
+}
+function showMenu(){
+  tabs.forEach(t=>{$(t.getAttribute("aria-controls")).hidden=true;});
+  $("menu").hidden=false;
+  $("backMenu").hidden=true;
+  tabs[lastTab].focus();
+}
+tabs.forEach((t,i)=>t.addEventListener("click",()=>showDemo(i)));
+$("backMenu").addEventListener("click",showMenu);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("menu").hidden&&!document.fullscreenElement){showMenu();} });
 const examples=[
 {scores:[.15,.24,.41,.68,.95,.72,.38,.22,.12],peak:0,description:"Highest score: lag 0 — original alignment.",color:"#207f79"},
 {scores:[.12,.17,.23,.32,.45,.67,.93,.65,.29],peak:2,description:"Highest score: lag +2 — 80 ms later.",color:"#c47e30"},
